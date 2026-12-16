@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CMS Info Systems — Cash Management Operations App</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    .nav-btn.active {
+      background-color: #1e3a8a;
+      color: #ffffff;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row antialiased">
+
+  <!-- Mobile Top Bar -->
+  <header class="lg:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm tracking-tight">CMS</div>
+      <div>
+        <div class="font-semibold text-sm leading-tight">CMS CashOps</div>
+        <div class="text-[11px] text-slate-400">Cash Management Platform</div>
+      </div>
+    </div>
+    <button id="mobile-menu-toggle" type="button" class="p-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white" aria-label="Toggle navigation">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <!-- Mobile Drawer Overlay -->
+  <div id="mobile-drawer-overlay" class="fixed inset-0 bg-slate-900/60 z-40 hidden lg:hidden"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col transform -translate-x-full transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:flex-shrink-0">
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow-md">CMS</div>
+        <div>
+          <h1 class="font-bold text-white text-sm tracking-wide">CMS Info Systems</h1>
+          <p class="text-xs text-slate-400">CashOps Command</p>
+        </div>
+      </div>
+      <button id="mobile-menu-close" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close navigation">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="px-4 pt-4 pb-2">
+      <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-3">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+          <span>ACTIVE HUB</span>
+          <span class="inline-flex items-center gap-1 text-emerald-400 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live
+          </span>
+        </div>
+        <div class="text-xs font-semibold text-white">Indore / MP Regional Vault</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Sample Operational Workspace</div>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-3 py-3 space-y-1 overflow-y-auto" aria-label="Main navigation">
+      <button type="button" data-tab="overview" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>Overview Dashboard</span>
+      </button>
+      <button type="button" data-tab="atm" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+        <span class="flex items-center gap-3">
+          <i data-lucide="landmark" class="w-4 h-4"></i>
+          <span>ATM Management</span>
+        </span>
+        <span id="nav-atm-alert-badge" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300">0</span>
+      </button>
+      <button type="button" data-tab="rcm" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+        <span class="flex items-center gap-3">
+          <i data-lucide="store" class="w-4 h-4"></i>
+          <span>Retail Cash (CashX)</span>
+        </span>
+        <span id="nav-rcm-pending-badge" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">0</span>
+      </button>
+      <button type="button" data-tab="cit" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+        <i data-lucide="truck" class="w-4 h-4"></i>
+        <span>CIT &amp; Fleet Routes</span>
+      </button>
+      <button type="button" data-tab="vault" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+        <i data-lucide="shield-check" class="w-4 h-4"></i>
+        <span>Vault &amp; EOD Recon</span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-800 space-y-2">
+      <button id="btn-export-json" type="button" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Export Ops JSON</span>
+      </button>
+      <button id="btn-reset-demo" type="button" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-rose-300 hover:bg-slate-800/70 transition-colors">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span>Reset Sample Data</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 min-w-0 flex flex-col">
+    <!-- Top Context Strip -->
+    <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 id="page-title" class="text-lg font-bold text-slate-900">Overview Dashboard</h2>
+        <p id="page-subtitle" class="text-xs text-slate-500">Real-time cash custody, ATM replenishment, CashX retail pickups, and CIT tracking</p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="quick-replenish-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+          <span>Replenish ATM</span>
+        </button>
+        <button id="quick-pickup-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm">
+          <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+          <span>Log Retail Pickup</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="p-4 sm:p-6 space-y-6 flex-1 overflow-x-hidden">
+
+      <!-- TAB 1: OVERVIEW DASHBOARD -->
+      <section id="tab-overview" class="tab-panel active space-y-6">
+        <!-- CMS Info Systems National Benchmark Banner -->
+        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 rounded-2xl p-4 sm:p-5 text-white shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/30 text-[11px] font-semibold text-blue-200">CMS INFO SYSTEMS NETWORK SCALE</span>
+              <span class="text-xs text-slate-300">India's Cash Management &amp; Business Services Platform</span>
+            </div>
+            <span class="text-[11px] text-slate-400">FY26 Annual Report Benchmarks</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div class="bg-white/5 rounded-xl p-2.5 border border-white/10">
+              <div class="text-base sm:text-lg font-bold text-white">70,000+</div>
+              <div class="text-[11px] text-slate-300">ATMs Managed</div>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2.5 border border-white/10">
+              <div class="text-base sm:text-lg font-bold text-white">65,000+</div>
+              <div class="text-[11px] text-slate-300">Retail Touchpoints</div>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2.5 border border-white/10">
+              <div class="text-base sm:text-lg font-bold text-white">~1,400</div>
+              <div class="text-[11px] text-slate-300">CIT Routes (4,000+ Vans)</div>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2.5 border border-white/10">
+              <div class="text-base sm:text-lg font-bold text-white">50,000+</div>
+              <div class="text-[11px] text-slate-300">HAWKAI Vision AI Sites</div>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2.5 border border-white/10 col-span-2 sm:col-span-1">
+              <div class="text-base sm:text-lg font-bold text-emerald-300">₹14 Lakh Cr</div>
+              <div class="text-[11px] text-slate-300">Annual Currency Processed</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Regional Hub KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">Vault Cash Custody</span>
+              <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <i data-lucide="vault" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div id="kpi-vault-total" class="text-2xl font-bold text-slate-900 mt-2">₹0.00 L</div>
+            <div id="kpi-vault-sub" class="text-xs text-slate-500 mt-1">0 notes across 4 denominations</div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">ATM Network Health</span>
+              <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="landmark" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div id="kpi-atm-health" class="text-2xl font-bold text-slate-900 mt-2">0 / 0</div>
+            <div id="kpi-atm-sub" class="text-xs text-rose-600 font-medium mt-1">0 terminals need refill</div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">RCM / CashX Volume</span>
+              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="indian-rupee" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div id="kpi-rcm-volume" class="text-2xl font-bold text-slate-900 mt-2">₹0.00 L</div>
+            <div id="kpi-rcm-sub" class="text-xs text-emerald-600 font-medium mt-1">0 settled • 0 pending</div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">Active CIT Cash-in-Transit</span>
+              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="truck" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div id="kpi-cit-load" class="text-2xl font-bold text-slate-900 mt-2">₹0.00 L</div>
+            <div id="kpi-cit-sub" class="text-xs text-slate-500 mt-1">0 vans en route • HAWKAI active</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm lg:col-span-2">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Weekly Cash Movement (₹ Lakhs)</h3>
+                <p class="text-xs text-slate-500">ATM Replenishment vs. Retail Cash Collection (Live Updates)</p>
+              </div>
+              <span class="text-[11px] font-medium px-2 py-1 rounded-md bg-slate-100 text-slate-600">Current Week</span>
+            </div>
+            <div class="relative h-72">
+              <canvas id="cashflow-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Vault Denomination Mix</h3>
+              <p class="text-xs text-slate-500">Value share by currency note</p>
+            </div>
+            <div class="relative h-72">
+              <canvas id="denom-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audit Log -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Live Operations Audit Trail</h3>
+              <p class="text-xs text-slate-500">Timestamped custody, replenishment, CashX settlement, and EOD reconciliation log</p>
+            </div>
+            <select id="audit-filter" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">All Categories</option>
+              <option value="ATM">ATM Replenishment</option>
+              <option value="RCM">Retail Cash (RCM)</option>
+              <option value="CIT">CIT Routes</option>
+              <option value="VAULT">Vault &amp; Recon</option>
+            </select>
+          </div>
+          <div id="audit-log-list" class="divide-y divide-slate-100 max-h-72 overflow-y-auto custom-scroll"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ATM CASH MANAGEMENT -->
+      <section id="tab-atm" class="tab-panel space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+            <div class="relative flex-1 max-w-xs">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="atm-search" type="text" placeholder="Search ATM ID, bank, location..." class="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div id="atm-status-filters" class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-filter="ALL" class="atm-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All</button>
+              <button type="button" data-filter="Critical" class="atm-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Critical (&lt;15%)</button>
+              <button type="button" data-filter="Low Cash" class="atm-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Low Cash</button>
+              <button type="button" data-filter="Healthy" class="atm-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Healthy</button>
+            </div>
+          </div>
+          <button id="btn-open-add-atm" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Register ATM</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[720px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4 font-semibold">ATM ID &amp; Bank</th>
+                <th class="py-3 px-4 font-semibold">Location</th>
+                <th class="py-3 px-4 font-semibold">Cash Level</th>
+                <th class="py-3 px-4 font-semibold text-right">Current Balance</th>
+                <th class="py-3 px-4 font-semibold">Compliance / AIoT</th>
+                <th class="py-3 px-4 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="atm-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: RETAIL CASH MANAGEMENT (RCM / CASHX) -->
+      <section id="tab-rcm" class="tab-panel space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+            <div class="relative flex-1 max-w-xs">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="rcm-search" type="text" placeholder="Search retail client or sector..." class="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <select id="rcm-status-filter" class="text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white text-slate-700">
+              <option value="ALL">All Statuses</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Picked Up">Picked Up</option>
+              <option value="Settled">Settled</option>
+            </select>
+          </div>
+          <button id="btn-open-add-rcm" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>New Retail Pickup</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[740px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4 font-semibold">Pickup ID &amp; Client</th>
+                <th class="py-3 px-4 font-semibold">Sector</th>
+                <th class="py-3 px-4 font-semibold text-right">Amount (₹)</th>
+                <th class="py-3 px-4 font-semibold">Settlement Mode</th>
+                <th class="py-3 px-4 font-semibold">Status</th>
+                <th class="py-3 px-4 font-semibold text-right">Workflow Action</th>
+              </tr>
+            </thead>
+            <tbody id="rcm-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: CIT & FLEET ROUTES -->
+      <section id="tab-cit" class="tab-panel space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Armored Cash-in-Transit (CIT) Fleet</h3>
+            <p class="text-xs text-slate-500">2-Custodian route tracking, currency chest transfers, and HAWKAI lock verification</p>
+          </div>
+          <button id="btn-open-add-cit" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>Dispatch CIT Van</span>
+          </button>
+        </div>
+
+        <div id="cit-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 5: VAULT & EOD RECONCILIATION -->
+      <section id="tab-vault" class="tab-panel space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Vault Inventory -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Regional Vault Denomination Inventory</h3>
+                <p class="text-xs text-slate-500">Live system custody balance by note denomination</p>
+              </div>
+              <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Export CSV</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                    <th class="py-2 text-left">Denomination</th>
+                    <th class="py-2 text-right">Note Count</th>
+                    <th class="py-2 text-right">Total Value</th>
+                    <th class="py-2 text-right">Quick Deposit (+1,000)</th>
+                  </tr>
+                </thead>
+                <tbody id="vault-denom-tbody" class="divide-y divide-slate-100"></tbody>
+                <tfoot>
+                  <tr class="border-t-2 border-slate-200 font-bold text-slate-900">
+                    <td class="py-2.5">Total Vault Custody</td>
+                    <td id="vault-total-notes" class="py-2.5 text-right">0</td>
+                    <td id="vault-total-value" class="py-2.5 text-right text-blue-700">₹0</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- EOD Physical Reconciliation Calculator -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">End-of-Day (EOD) Physical Reconciliation</h3>
+              <p class="text-xs text-slate-500">Enter physical vault counts to verify against system ledger and log EOD sign-off</p>
+            </div>
+            <form id="eod-recon-form" class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="recon-500" class="block text-xs font-medium text-slate-600 mb-1">Physical ₹500 Notes</label>
+                  <input id="recon-500" type="number" min="0" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label for="recon-200" class="block text-xs font-medium text-slate-600 mb-1">Physical ₹200 Notes</label>
+                  <input id="recon-200" type="number" min="0" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label for="recon-100" class="block text-xs font-medium text-slate-600 mb-1">Physical ₹100 Notes</label>
+                  <input id="recon-100" type="number" min="0" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label for="recon-50" class="block text-xs font-medium text-slate-600 mb-1">Physical ₹50 Notes</label>
+                  <input id="recon-50" type="number" min="0" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div id="recon-summary-box" class="rounded-xl p-3.5 bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-600">System Expected Custody:</span>
+                  <span id="recon-expected" class="font-semibold text-slate-900">₹0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-600">Physical Vault Count:</span>
+                  <span id="recon-physical" class="font-semibold text-slate-900">₹0</span>
+                </div>
+                <div class="flex justify-between pt-1.5 border-t border-slate-200">
+                  <span class="font-semibold text-slate-700">Net Variance:</span>
+                  <span id="recon-variance" class="font-bold text-emerald-600">₹0 (Balanced)</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="btn-sync-physical" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Auto-Fill System Counts</button>
+                <button type="submit" class="flex-1 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Submit EOD Reconciliation</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL: ATM REPLENISHMENT -->
+  <div id="modal-replenish" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Execute ATM Cash Replenishment</h3>
+          <p class="text-xs text-slate-500">Cassette swap &amp; dual-custodian OTC lock verification</p>
+        </div>
+        <button type="button" data-close-modal="modal-replenish" class="p-1 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-replenish" class="space-y-3">
+        <div>
+          <label for="rep-atm-select" class="block text-xs font-medium text-slate-700 mb-1">Target ATM Terminal</label>
+          <select id="rep-atm-select" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="rep-500" class="block text-xs font-medium text-slate-600 mb-1">₹500 Notes</label>
+            <input id="rep-500" type="number" min="0" value="2000" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label for="rep-200" class="block text-xs font-medium text-slate-600 mb-1">₹200 Notes</label>
+            <input id="rep-200" type="number" min="0" value="1000" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label for="rep-100" class="block text-xs font-medium text-slate-600 mb-1">₹100 Notes</label>
+            <input id="rep-100" type="number" min="0" value="1000" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between bg-blue-50 text-blue-900 px-3 py-2 rounded-lg text-xs">
+          <span>Replenishment Load Total:</span>
+          <strong id="rep-total-preview">₹13,00,000</strong>
+        </div>
+        <div>
+          <label for="rep-otc" class="block text-xs font-medium text-slate-700 mb-1">One-Time Combination (OTC) Lock Code (6 digits)</label>
+          <input id="rep-otc" type="text" maxlength="6" pattern="[0-9]{6}" placeholder="e.g. 482910" value="482910" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono tracking-widest" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-replenish" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Confirm Replenishment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD ATM -->
+  <div id="modal-add-atm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Register New ATM Terminal</h3>
+        <button type="button" data-close-modal="modal-add-atm" class="p-1 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-add-atm" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="new-atm-id" class="block text-xs font-medium text-slate-700 mb-1">ATM ID</label>
+            <input id="new-atm-id" type="text" required placeholder="CMS-IND-007" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label for="new-atm-bank" class="block text-xs font-medium text-slate-700 mb-1">Partner Bank</label>
+            <input id="new-atm-bank" type="text" required placeholder="SBI / HDFC / ICICI" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div>
+          <label for="new-atm-loc" class="block text-xs font-medium text-slate-700 mb-1">Location</label>
+          <input id="new-atm-loc" type="text" required placeholder="Vijay Nagar Square, Indore" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="new-atm-cap" class="block text-xs font-medium text-slate-700 mb-1">Capacity (₹)</label>
+            <input id="new-atm-cap" type="number" min="100000" step="100000" value="2500000" required class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label for="new-atm-bal" class="block text-xs font-medium text-slate-700 mb-1">Initial Balance (₹)</label>
+            <input id="new-atm-bal" type="number" min="0" step="50000" value="500000" required class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-add-atm" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Add ATM</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LOG RETAIL PICKUP -->
+  <div id="modal-add-rcm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Log Retail Cash Pickup (RCM)</h3>
+        <button type="button" data-close-modal="modal-add-rcm" class="p-1 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-add-rcm" class="space-y-3">
+        <div>
+          <label for="new-rcm-client" class="block text-xs font-medium text-slate-700 mb-1">Retail Client Name</label>
+          <input id="new-rcm-client" type="text" required placeholder="e.g. Reliance Smart — AB Road" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="new-rcm-sector" class="block text-xs font-medium text-slate-700 mb-1">Sector</label>
+            <select id="new-rcm-sector" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+              <option>Fuel Station</option>
+              <option>Supermarket</option>
+              <option>QSR Chain</option>
+              <option>Hospital</option>
+              <option>NBFC Branch</option>
+              <option>E-Commerce Hub</option>
+            </select>
+          </div>
+          <div>
+            <label for="new-rcm-mode" class="block text-xs font-medium text-slate-700 mb-1">Settlement Mode</label>
+            <select id="new-rcm-mode" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+              <option>CashX Same-Day</option>
+              <option>Next-Day T+1</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="new-rcm-amount" class="block text-xs font-medium text-slate-700 mb-1">Cash Pickup Amount (₹)</label>
+          <input id="new-rcm-amount" type="number" min="1000" step="1000" value="350000" required class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-add-rcm" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Schedule Pickup</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DISPATCH CIT VAN -->
+  <div id="modal-add-cit" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Dispatch Armored CIT Van</h3>
+        <button type="button" data-close-modal="modal-add-cit" class="p-1 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-add-cit" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="new-cit-van" class="block text-xs font-medium text-slate-700 mb-1">Van Registration</label>
+            <input id="new-cit-van" type="text" required placeholder="MP-09-CM-4109" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label for="new-cit-stops" class="block text-xs font-medium text-slate-700 mb-1">Total Stops</label>
+            <input id="new-cit-stops" type="number" min="1" max="20" value="6" required class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div>
+          <label for="new-cit-route" class="block text-xs font-medium text-slate-700 mb-1">Route Corridor</label>
+          <input id="new-cit-route" type="text" required placeholder="Indore Chest → Dewas Bank Branches" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="new-cit-crew" class="block text-xs font-medium text-slate-700 mb-1">Custodians (2-Man)</label>
+            <input id="new-cit-crew" type="text" required placeholder="R. Verma &amp; S. Patel" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label for="new-cit-load" class="block text-xs font-medium text-slate-700 mb-1">Cash Load (₹)</label>
+            <input id="new-cit-load" type="number" min="100000" step="100000" value="4500000" required class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-add-cit" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Dispatch Van</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RESET CONFIRMATION -->
+  <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Reset Sample Data?</h3>
+      <p class="text-xs text-slate-600">This restores the Indore / MP regional hub vault, ATMs, retail pickups, and CIT routes to their initial demo values.</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal="modal-reset" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+        <button id="btn-confirm-reset" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700">Reset Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'cms_cashops_state_v1';
+
+      function getInitialState() {
+        return {
+          vault: { 500: 24000, 200: 18000, 100: 22000, 50: 12000 },
+          atms: [
+            { id: 'CMS-IND-101', bank: 'State Bank of India', location: 'Vijay Nagar Square, Indore', capacity: 2500000, balance: 280000, cassetteSwap: true, hawkaiStatus: 'Online', lastReplenished: 'Yesterday, 14:20' },
+            { id: 'CMS-IND-102', bank: 'HDFC Bank', location: 'Palasia Main Road, Indore', capacity: 2500000, balance: 1950000, cassetteSwap: true, hawkaiStatus: 'Online', lastReplenished: 'Today, 08:15' },
+            { id: 'CMS-IND-103', bank: 'ICICI Bank', location: 'Rajwada Commercial Hub, Indore', capacity: 2000000, balance: 420000, cassetteSwap: true, hawkaiStatus: 'Online', lastReplenished: 'Yesterday, 11:05' },
+            { id: 'CMS-IND-104', bank: 'Axis Bank', location: 'Bhawarkua Crossing, Indore', capacity: 2000000, balance: 210000, cassetteSwap: false, hawkaiStatus: 'Alert', lastReplenished: '2 days ago' },
+            { id: 'CMS-IND-105', bank: 'Bank of Baroda', location: 'AB Road, Rau Circle, Indore', capacity: 2000000, balance: 1480000, cassetteSwap: true, hawkaiStatus: 'Online', lastReplenished: 'Today, 09:40' },
+            { id: 'CMS-IND-106', bank: 'Kotak Mahindra Bank', location: 'Super Corridor IT Park, Indore', capacity: 2500000, balance: 790000, cassetteSwap: true, hawkaiStatus: 'Online', lastReplenished: 'Yesterday, 16:50' }
+          ],
+          rcm: [
+            { id: 'RCM-8801', client: 'IndianOil Highway Fuel Hub', sector: 'Fuel Station', amount: 640000, settlementMode: 'CashX Same-Day', status: 'Settled', time: '09:10 AM' },
+            { id: 'RCM-8802', client: 'DMart Supercenter — Bypass', sector: 'Supermarket', amount: 1120000, settlementMode: 'CashX Same-Day', status: 'Picked Up', time: '10:45 AM' },
+            { id: 'RCM-8803', client: 'Bombay Hospital Pharmacy Desk', sector: 'Hospital', amount: 485000, settlementMode: 'Next-Day T+1', status: 'Scheduled', time: '12:30 PM' },
+            { id: 'RCM-8804', client: 'Muthoot Finance — MG Road', sector: 'NBFC Branch', amount: 890000, settlementMode: 'CashX Same-Day', status: 'Scheduled', time: '01:15 PM' },
+            { id: 'RCM-8805', client: 'McDonald\'s & QSR Cluster — C21', sector: 'QSR Chain', amount: 315000, settlementMode: 'CashX Same-Day', status: 'Picked Up', time: '11:20 AM' },
+            { id: 'RCM-8806', client: 'Flipkart Central Delivery Hub', sector: 'E-Commerce Hub', amount: 760000, settlementMode: 'CashX Same-Day', status: 'Settled', time: '08:50 AM' }
+          ],
+          cit: [
+            { vanId: 'MP-09-CM-2201', route: 'Indore Currency Chest → Ujjain Branches', custodians: 'A. Sharma & V. Rathore', cashLoad: 6500000, stopsCompleted: 4, totalStops: 6, status: 'En Route', hawkaiLock: 'Verified' },
+            { vanId: 'MP-09-CM-2204', route: 'Indore Central ATM Loop (Zone A)', custodians: 'M. Chouhan & D. Solanki', cashLoad: 4200000, stopsCompleted: 5, totalStops: 8, status: 'En Route', hawkaiLock: 'Verified' },
+            { vanId: 'MP-09-CM-2208', route: 'Pithampur Industrial Retail Corridor', custodians: 'P. Joshi & R. Thakur', cashLoad: 2800000, stopsCompleted: 6, totalStops: 6, status: 'Completed', hawkaiLock: 'Verified' },
+            { vanId: 'MP-09-CM-2212', route: 'Dewas Currency Chest Inter-City Run', custodians: 'K. Dubey & N. Tiwari', cashLoad: 5400000, stopsCompleted: 1, totalStops: 5, status: 'En Route', hawkaiLock: 'Verified' }
+          ],
+          weeklyFlow: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'],
+            atmReplenished: [48.5, 52.0, 44.2, 61.0, 57.5, 49.0, 38.0],
+            retailCollected: [32.0, 36.5, 34.8, 41.2, 46.0, 51.5, 42.1]
+          },
+          auditLog: [
+            { time: '11:20 AM', category: 'RCM', message: 'Pickup RCM-8805 collected from McDonald\'s & QSR Cluster (₹3.15 L).' },
+            { time: '10:45 AM', category: 'RCM', message: 'Pickup RCM-8802 verified at DMart Supercenter (₹11.20 L) — queued for CashX.' },
+            { time: '09:40 AM', category: 'ATM', message: 'Cassette swap completed at CMS-IND-105 (Bank of Baroda, Rau Circle).' },
+            { time: '09:10 AM', category: 'RCM', message: 'CashX Same-Day settlement credited for IndianOil Highway Fuel Hub (₹6.40 L).' },
+            { time: '08:15 AM', category: 'CIT', message: 'Armored Van MP-09-CM-2201 departed Indore Currency Chest with HAWKAI lock verified.' }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return getInitialState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      let activeTab = 'overview';
+      let atmFilter = 'ALL';
+      let cashflowChart = null;
+      let denomChart = null;
+
+      // Formatting Helpers
+      function formatINR(num) {
+        const val = Number(num) || 0;
+        return '₹' + val.toLocaleString('en-IN');
+      }
+
+      function formatLakhs(num) {
+        const val = (Number(num) || 0) / 100000;
+        return '₹' + val.toFixed(2) + ' L';
+      }
+
+      function getNowTime() {
+        const d = new Date();
+        return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function getVaultTotal() {
+        return (state.vault[500] * 500) + (state.vault[200] * 200) + (state.vault[100] * 100) + (state.vault[50] * 50);
+      }
+
+      function getVaultNoteCount() {
+        return state.vault[500] + state.vault[200] + state.vault[100] + state.vault[50];
+      }
+
+      function getAtmStatus(atm) {
+        const pct = atm.capacity > 0 ? Math.round((atm.balance / atm.capacity) * 100) : 0;
+        if (pct < 15) return { label: 'Critical', pct, cls: 'bg-rose-100 text-rose-700', bar: 'bg-rose-500' };
+        if (pct < 35) return { label: 'Low Cash', pct, cls: 'bg-amber-100 text-amber-700', bar: 'bg-amber-500' };
+        return { label: 'Healthy', pct, cls: 'bg-emerald-100 text-emerald-700', bar: 'bg-emerald-500' };
+      }
+
+      function addAudit(category, message) {
+        state.auditLog.unshift({ time: getNowTime(), category, message });
+        if (state.auditLog.length > 50) state.auditLog.pop();
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const color = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600';
+        el.className = `${color} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition-opacity duration-300`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0');
+          setTimeout(() => el.remove(), 300);
+        }, 3000);
+      }
+
+      // Modal Helpers
+      function openModal(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      // Navigation
+      const tabMeta = {
+        overview: ['Overview Dashboard', 'Real-time cash custody, ATM replenishment, CashX retail pickups, and CIT tracking'],
+        atm: ['ATM Cash Management', 'Monitor terminal cash levels, cassette swaps, HAWKAI AIoT alerts, and OTC replenishments'],
+        rcm: ['Retail Cash Management (CashX)', 'Track outsourced retail pickups, vault deposits, and same-day CashX settlements'],
+        cit: ['Cash-in-Transit (CIT) & Fleet Routes', 'Monitor armored van corridors, 2-man custody stops, and currency chest transfers'],
+        vault: ['Vault Custody & EOD Reconciliation', 'Manage denomination inventory and perform physical vs. ledger End-of-Day reconciliation']
+      };
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        const panel = document.getElementById('tab-' + tab);
+        if (panel) panel.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+
+        document.getElementById('page-title').textContent = tabMeta[tab][0];
+        document.getElementById('page-subtitle').textContent = tabMeta[tab][1];
+
+        // Close mobile drawer
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobile-drawer-overlay').classList.add('hidden');
+
+        if (tab === 'overview') renderCharts();
+        if (tab === 'vault') updateReconPreview();
+      }
+
+      // Render KPIs & Badges
+      function renderKPIs() {
+        const vaultVal = getVaultTotal();
+        document.getElementById('kpi-vault-total').textContent = formatLakhs(vaultVal);
+        document.getElementById('kpi-vault-sub').textContent = `${getVaultNoteCount().toLocaleString('en-IN')} notes across 4 denominations`;
+
+        let alertCount = 0;
+        let healthyCount = 0;
+        state.atms.forEach(a => {
+          const st = getAtmStatus(a);
+          if (st.label === 'Healthy') healthyCount++;
+          else alertCount++;
+        });
+        document.getElementById('kpi-atm-health').textContent = `${healthyCount} / ${state.atms.length}`;
+        document.getElementById('kpi-atm-sub').textContent = alertCount > 0 ? `${alertCount} terminals need refill` : 'All terminals healthy';
+        document.getElementById('kpi-atm-sub').className = alertCount > 0 ? 'text-xs text-rose-600 font-medium mt-1' : 'text-xs text-emerald-600 font-medium mt-1';
+        document.getElementById('nav-atm-alert-badge').textContent = alertCount;
+
+        const rcmTotal = state.rcm.reduce((s, r) => s + r.amount, 0);
+        const settledCount = state.rcm.filter(r => r.status === 'Settled').length;
+        const pendingCount = state.rcm.length - settledCount;
+        document.getElementById('kpi-rcm-volume').textContent = formatLakhs(rcmTotal);
+        document.getElementById('kpi-rcm-sub').textContent = `${settledCount} settled • ${pendingCount} pending`;
+        document.getElementById('nav-rcm-pending-badge').textContent = pendingCount;
+
+        const activeVans = state.cit.filter(c => c.status !== 'Completed');
+        const activeLoad = activeVans.reduce((s, c) => s + c.cashLoad, 0);
+        document.getElementById('kpi-cit-load').textContent = formatLakhs(activeLoad);
+        document.getElementById('kpi-cit-sub').textContent = `${activeVans.length} vans en route • HAWKAI active`;
+      }
+
+      // Render Charts
+      function renderCharts() {
+        const cfCtx = document.getElementById('cashflow-chart');
+        const dnCtx = document.getElementById('denom-chart');
+        if (!cfCtx || !dnCtx || typeof Chart === 'undefined') return;
+
+        if (cashflowChart) cashflowChart.destroy();
+        cashflowChart = new Chart(cfCtx, {
+          type: 'bar',
+          data: {
+            labels: state.weeklyFlow.labels,
+            datasets: [
+              {
+                label: 'ATM Replenished (₹ L)',
+                data: state.weeklyFlow.atmReplenished,
+                backgroundColor: '#2563eb',
+                borderRadius: 6
+              },
+              {
+                label: 'Retail Collected (₹ L)',
+                data: state.weeklyFlow.retailCollected,
+                backgroundColor: '#10b981',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+            },
+            scales: {
+              y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } },
+              x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+            }
+          }
+        });
+
+        const denomValues = [
+          (state.vault[500] * 500) / 100000,
+          (state.vault[200] * 200) / 100000,
+          (state.vault[100] * 100) / 100000,
+          (state.vault[50] * 50) / 100000
+        ];
+
+        if (denomChart) denomChart.destroy();
+        denomChart = new Chart(dnCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['₹500 Notes', '₹200 Notes', '₹100 Notes', '₹50 Notes'],
+            datasets: [{
+              data: denomValues.map(v => Number(v.toFixed(2))),
+              backgroundColor: ['#1d4ed8', '#3b82f6', '#10b981', '#f59e0b'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+            }
+          }
+        });
+      }
+
+      // Render Audit Log
+      function renderAuditLog() {
+        const filter = document.getElementById('audit-filter').value;
+        const list = document.getElementById('audit-log-list');
+        const rows = state.auditLog.filter(item => filter === 'ALL' || item.category === filter);
+
+        if (rows.length === 0) {
+          list.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">No audit records match this filter.</div>';
+          return;
+        }
+
+        const badgeMap = {
+          ATM: 'bg-blue-100 text-blue-700',
+          RCM: 'bg-emerald-100 text-emerald-700',
+          CIT: 'bg-indigo-100 text-indigo-700',
+          VAULT: 'bg-amber-100 text-amber-700'
+        };
+
+        list.innerHTML = rows.map(r => `
+          <div class="px-4 sm:px-5 py-3 flex items-start justify-between gap-3 hover:bg-slate-50">
+            <div class="flex items-start gap-2.5">
+              <span class="mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-md ${badgeMap[r.category] || 'bg-slate-100 text-slate-700'}">${r.category}</span>
+              <p class="text-xs text-slate-700 leading-relaxed">${r.message}</p>
+            </div>
+            <span class="text-[11px] text-slate-400 whitespace-nowrap">${r.time}</span>
+          </div>
+        `).join('');
+      }
+
+      // Render ATM Table
+      function renderAtms() {
+        const query = (document.getElementById('atm-search').value || '').toLowerCase();
+        const tbody = document.getElementById('atm-table-body');
+        const filtered = state.atms.filter(a => {
+          const st = getAtmStatus(a).label;
+          const matchStatus = atmFilter === 'ALL' || st === atmFilter;
+          const matchQuery = !query || a.id.toLowerCase().includes(query) || a.bank.toLowerCase().includes(query) || a.location.toLowerCase().includes(query);
+          return matchStatus && matchQuery;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">No ATM terminals match your search.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(a => {
+          const st = getAtmStatus(a);
+          const clampedPct = Math.min(100, Math.max(0, st.pct));
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-900">${a.id}</div>
+                <div class="text-xs text-slate-500">${a.bank}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="text-xs text-slate-800 font-medium">${a.location}</div>
+                <div class="text-[11px] text-slate-400">Last refill: ${a.lastReplenished}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${st.cls}">${st.label} (${st.pct}%)</span>
+                </div>
+                <div class="w-32 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full ${st.bar}" style="width: ${clampedPct}%"></div>
+                </div>
+              </td>
+              <td class="py-3 px-4 text-right font-mono text-xs">
+                <div class="font-semibold text-slate-900">${formatINR(a.balance)}</div>
+                <div class="text-[11px] text-slate-400">Cap: ${formatLakhs(a.capacity)}</div>
+              </td>
+              <td class="py-3 px-4 text-xs">
+                <div class="flex flex-col gap-1">
+                  <span class="inline-flex items-center gap-1 text-[11px] ${a.cassetteSwap ? 'text-emerald-700' : 'text-amber-700'}">
+                    ${a.cassetteSwap ? 'Cassette Swap Ready' : 'Manual Load'}
+                  </span>
+                  <span class="text-[11px] ${a.hawkaiStatus === 'Online' ? 'text-blue-600' : 'text-rose-600 font-semibold'}">
+                    HAWKAI: ${a.hawkaiStatus}
+                  </span>
+                </div>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <button type="button" data-replenish-id="${a.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition-colors">
+                  Replenish
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Render RCM Table
+      function renderRcm() {
+        const query = (document.getElementById('rcm-search').value || '').toLowerCase();
+        const stFilter = document.getElementById('rcm-status-filter').value;
+        const tbody = document.getElementById('rcm-table-body');
+
+        const filtered = state.rcm.filter(r => {
+          const matchStatus = stFilter === 'ALL' || r.status === stFilter;
+          const matchQuery = !query || r.client.toLowerCase().includes(query) || r.sector.toLowerCase().includes(query) || r.id.toLowerCase().includes(query);
+          return matchStatus && matchQuery;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">No retail pickups match your filter.</td></tr>';
+          return;
+        }
+
+        const statusStyle = {
+          'Scheduled': 'bg-slate-100 text-slate-700',
+          'Picked Up': 'bg-amber-100 text-amber-800',
+          'Settled': 'bg-emerald-100 text-emerald-700'
+        };
+
+        tbody.innerHTML = filtered.map(r => {
+          let actionHtml = '<span class="text-xs text-slate-400 font-medium">Completed</span>';
+          if (r.status === 'Scheduled') {
+            actionHtml = `<button type="button" data-rcm-pickup="${r.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white transition-colors">Confirm Pickup</button>`;
+          } else if (r.status === 'Picked Up') {
+            actionHtml = `<button type="button" data-rcm-settle="${r.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors">Settle CashX</button>`;
+          }
+
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-900">${r.client}</div>
+                <div class="text-[11px] text-slate-400">${r.id} • ${r.time}</div>
+              </td>
+              <td class="py-3 px-4 text-xs text-slate-600">${r.sector}</td>
+              <td class="py-3 px-4 text-right font-mono text-xs font-semibold text-slate-900">${formatINR(r.amount)}</td>
+              <td class="py-3 px-4">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-md ${r.settlementMode.includes('CashX') ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">${r.settlementMode}</span>
+              </td>
+              <td class="py-3 px-4">
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusStyle[r.status]}">${r.status}</span>
+              </td>
+              <td class="py-3 px-4 text-right">${actionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Render CIT Routes
+      function renderCit() {
+        const grid = document.getElementById('cit-cards-grid');
+        grid.innerHTML = state.cit.map(c => {
+          const pct = c.totalStops > 0 ? Math.round((c.stopsCompleted / c.totalStops) * 100) : 0;
+          const isDone = c.status === 'Completed';
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-slate-900">${c.vanId}</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${c.status}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 font-medium mt-1">${c.route}</p>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-slate-400">Cash Load</div>
+                  <div class="font-mono font-bold text-sm text-slate-900">${formatLakhs(c.cashLoad)}</div>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs text-slate-500">
+                  <span>Custodians: <strong class="text-slate-700">${c.custodians}</strong></span>
+                  <span>Stops: <strong class="text-slate-800">${c.stopsCompleted}/${c.totalStops}</strong></span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${isDone ? 'bg-emerald-500' : 'bg-indigo-600'} transition-all duration-300" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span class="text-[11px] text-emerald-700 font-medium">HAWKAI Lock: ${c.hawkaiLock}</span>
+                ${isDone
+                  ? '<span class="text-xs text-slate-400 font-medium">Route Closed</span>'
+                  : `<button type="button" data-cit-advance="${c.vanId}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white transition-colors">Log Next Stop</button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Vault Table
+      function renderVault() {
+        const tbody = document.getElementById('vault-denom-tbody');
+        const denoms = [500, 200, 100, 50];
+        tbody.innerHTML = denoms.map(d => {
+          const count = state.vault[d] || 0;
+          return `
+            <tr>
+              <td class="py-2.5 font-semibold text-slate-800">₹${d} Note</td>
+              <td class="py-2.5 text-right font-mono text-slate-700">${count.toLocaleString('en-IN')}</td>
+              <td class="py-2.5 text-right font-mono font-medium text-slate-900">${formatINR(count * d)}</td>
+              <td class="py-2.5 text-right">
+                <button type="button" data-vault-add="${d}" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white">+1,000</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('vault-total-notes').textContent = getVaultNoteCount().toLocaleString('en-IN');
+        document.getElementById('vault-total-value').textContent = formatINR(getVaultTotal());
+      }
+
+      function syncPhysicalInputs() {
+        document.getElementById('recon-500').value = state.vault[500];
+        document.getElementById('recon-200').value = state.vault[200];
+        document.getElementById('recon-100').value = state.vault[100];
+        document.getElementById('recon-50').value = state.vault[50];
+        updateReconPreview();
+      }
+
+      function updateReconPreview() {
+        const expected = getVaultTotal();
+        const c500 = Math.max(0, parseInt(document.getElementById('recon-500').value, 10) || 0);
+        const c200 = Math.max(0, parseInt(document.getElementById('recon-200').value, 10) || 0);
+        const c100 = Math.max(0, parseInt(document.getElementById('recon-100').value, 10) || 0);
+        const c50 = Math.max(0, parseInt(document.getElementById('recon-50').value, 10) || 0);
+        const physical = (c500 * 500) + (c200 * 200) + (c100 * 100) + (c50 * 50);
+        const variance = physical - expected;
+
+        document.getElementById('recon-expected').textContent = formatINR(expected);
+        document.getElementById('recon-physical').textContent = formatINR(physical);
+        const vEl = document.getElementById('recon-variance');
+        if (variance === 0) {
+          vEl.textContent = '₹0 (Balanced)';
+          vEl.className = 'font-bold text-emerald-600';
+        } else if (variance > 0) {
+          vEl.textContent = `+${formatINR(variance)} (Overage)`;
+          vEl.className = 'font-bold text-amber-600';
+        } else {
+          vEl.textContent = `-${formatINR(Math.abs(variance))} (Shortage)`;
+          vEl.className = 'font-bold text-rose-600';
+        }
+      }
+
+      function populateReplenishSelect(selectedId) {
+        const sel = document.getElementById('rep-atm-select');
+        sel.innerHTML = state.atms.map(a => `<option value="${a.id}">${a.id} — ${a.bank} (${a.location})</option>`).join('');
+        if (selectedId) sel.value = selectedId;
+        updateReplenishPreview();
+      }
+
+      function updateReplenishPreview() {
+        const n500 = Math.max(0, parseInt(document.getElementById('rep-500').value, 10) || 0);
+        const n200 = Math.max(0, parseInt(document.getElementById('rep-200').value, 10) || 0);
+        const n100 = Math.max(0, parseInt(document.getElementById('rep-100').value, 10) || 0);
+        const total = (n500 * 500) + (n200 * 200) + (n100 * 100);
+        document.getElementById('rep-total-preview').textContent = formatINR(total);
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderAuditLog();
+        renderAtms();
+        renderRcm();
+        renderCit();
+        renderVault();
+        if (activeTab === 'overview') renderCharts();
+        saveState();
+      }
+
+      // Download Helper
+      function triggerDownload(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // Event Wiring
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('mobile-menu-toggle').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('mobile-drawer-overlay').classList.remove('hidden');
+      });
+
+      function closeMobileMenu() {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobile-drawer-overlay').classList.add('hidden');
+      }
+      document.getElementById('mobile-menu-close').addEventListener('click', closeMobileMenu);
+      document.getElementById('mobile-drawer-overlay').addEventListener('click', closeMobileMenu);
+
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      // Quick Actions
+      document.getElementById('quick-replenish-btn').addEventListener('click', () => {
+        populateReplenishSelect();
+        openModal('modal-replenish');
+      });
+      document.getElementById('quick-pickup-btn').addEventListener('click', () => openModal('modal-add-rcm'));
+      document.getElementById('btn-open-add-atm').addEventListener('click', () => openModal('modal-add-atm'));
+      document.getElementById('btn-open-add-rcm').addEventListener('click', () => openModal('modal-add-rcm'));
+      document.getElementById('btn-open-add-cit').addEventListener('click', () => openModal('modal-add-cit'));
+      document.getElementById('btn-reset-demo').addEventListener('click', () => openModal('modal-reset'));
+
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state = getInitialState();
+        closeModal('modal-reset');
+        syncPhysicalInputs();
+        renderAll();
+        showToast('Sample regional hub data restored.', 'info');
+      });
+
+      // Filters & Search
+      document.getElementById('audit-filter').addEventListener('change', renderAuditLog);
+      document.getElementById('atm-search').addEventListener('input', renderAtms);
+      document.querySelectorAll('.atm-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          atmFilter = btn.dataset.filter;
+          document.querySelectorAll('.atm-filter-btn').forEach(b => {
+            b.className = b.dataset.filter === atmFilter
+              ? 'atm-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+              : 'atm-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          renderAtms();
+        });
+      });
+
+      document.getElementById('rcm-search').addEventListener('input', renderRcm);
+      document.getElementById('rcm-status-filter').addEventListener('change', renderRcm);
+
+      // Delegated Table/Card Actions
+      document.getElementById('atm-table-body').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-replenish-id]');
+        if (!btn) return;
+        populateReplenishSelect(btn.dataset.replenishId);
+        openModal('modal-replenish');
+      });
+
+      document.getElementById('rcm-table-body').addEventListener('click', (e) => {
+        const pickupBtn = e.target.closest('[data-rcm-pickup]');
+        if (pickupBtn) {
+          const item = state.rcm.find(r => r.id === pickupBtn.dataset.rcmPickup);
+          if (item && item.status === 'Scheduled') {
+            item.status = 'Picked Up';
+            const notes500 = Math.floor(item.amount / 500);
+            state.vault[500] += notes500;
+            state.weeklyFlow.retailCollected[6] = Number((state.weeklyFlow.retailCollected[6] + item.amount / 100000).toFixed(2));
+            addAudit('RCM', `Cash pickup ${item.id} collected from ${item.client} (${formatINR(item.amount)}) and vaulted.`);
+            renderAll();
+            showToast(`Pickup ${item.id} confirmed & added to vault.`);
+          }
+          return;
+        }
+        const settleBtn = e.target.closest('[data-rcm-settle]');
+        if (settleBtn) {
+          const item = state.rcm.find(r => r.id === settleBtn.dataset.rcmSettle);
+          if (item && item.status === 'Picked Up') {
+            item.status = 'Settled';
+            addAudit('RCM', `${item.settlementMode} settlement completed for ${item.client} (${formatINR(item.amount)}).`);
+            renderAll();
+            showToast(`Settlement completed for ${item.client}.`);
+          }
+        }
+      });
+
+      document.getElementById('cit-cards-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cit-advance]');
+        if (!btn) return;
+        const van = state.cit.find(c => c.vanId === btn.dataset.citAdvance);
+        if (!van || van.status === 'Completed') return;
+        van.stopsCompleted = Math.min(van.totalStops, van.stopsCompleted + 1);
+        if (van.stopsCompleted >= van.totalStops) {
+          van.status = 'Completed';
+          addAudit('CIT', `Armored Van ${van.vanId} completed route "${van.route}" (${van.totalStops}/${van.totalStops} stops).`);
+          showToast(`Van ${van.vanId} route completed.`);
+        } else {
+          addAudit('CIT', `Armored Van ${van.vanId} checked in at stop ${van.stopsCompleted}/${van.totalStops} (${van.route}).`);
+          showToast(`Van ${van.vanId}: Stop ${van.stopsCompleted}/${van.totalStops} logged.`, 'info');
+        }
+        renderAll();
+      });
+
+      document.getElementById('vault-denom-tbody').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-vault-add]');
+        if (!btn) return;
+        const d = parseInt(btn.dataset.vaultAdd, 10);
+        state.vault[d] += 1000;
+        addAudit('VAULT', `Currency chest deposit: +1,000 notes of ₹${d} (${formatINR(1000 * d)}) added to regional vault.`);
+        renderAll();
+        updateReconPreview();
+        showToast(`Added 1,000 × ₹${d} notes to vault.`);
+      });
+
+      // Form Submissions
+      ['rep-500', 'rep-200', 'rep-100'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateReplenishPreview);
+      });
+
+      document.getElementById('form-replenish').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const atmId = document.getElementById('rep-atm-select').value;
+        const n500 = Math.max(0, parseInt(document.getElementById('rep-500').value, 10) || 0);
+        const n200 = Math.max(0, parseInt(document.getElementById('rep-200').value, 10) || 0);
+        const n100 = Math.max(0, parseInt(document.getElementById('rep-100').value, 10) || 0);
+        const otc = document.getElementById('rep-otc').value.trim();
+        const loadAmount = (n500 * 500) + (n200 * 200) + (n100 * 100);
+
+        if (loadAmount <= 0) {
+          showToast('Enter at least one note count to replenish.', 'error');
+          return;
+        }
+        if (n500 > state.vault[500] || n200 > state.vault[200] || n100 > state.vault[100]) {
+          showToast('Insufficient notes in regional vault for this load.', 'error');
+          return;
+        }
+
+        const atm = state.atms.find(a => a.id === atmId);
+        if (!atm) return;
+
+        state.vault[500] -= n500;
+        state.vault[200] -= n200;
+        state.vault[100] -= n100;
+        atm.balance = Math.min(atm.capacity, atm.balance + loadAmount);
+        atm.lastReplenished = `Today, ${getNowTime()}`;
+        atm.hawkaiStatus = 'Online';
+        state.weeklyFlow.atmReplenished[6] = Number((state.weeklyFlow.atmReplenished[6] + loadAmount / 100000).toFixed(2));
+
+        addAudit('ATM', `Replenished ${atm.id} (${atm.bank}) with ${formatINR(loadAmount)} via OTC #${otc}.`);
+        closeModal('modal-replenish');
+        renderAll();
+        showToast(`${atm.id} replenished with ${formatINR(loadAmount)}.`);
+      });
+
+      document.getElementById('form-add-atm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('new-atm-id').value.trim().toUpperCase();
+        const bank = document.getElementById('new-atm-bank').value.trim();
+        const location = document.getElementById('new-atm-loc').value.trim();
+        const capacity = Math.max(100000, parseInt(document.getElementById('new-atm-cap').value, 10) || 2000000);
+        const balance = Math.min(capacity, Math.max(0, parseInt(document.getElementById('new-atm-bal').value, 10) || 0));
+
+        if (state.atms.some(a => a.id === id)) {
+          showToast(`ATM ID ${id} already exists.`, 'error');
+          return;
+        }
+
+        state.atms.unshift({ id, bank, location, capacity, balance, cassetteSwap: true, hawkaiStatus: 'Online', lastReplenished: `Today, ${getNowTime()}` });
+        addAudit('ATM', `Registered new ATM terminal ${id} (${bank} — ${location}).`);
+        e.target.reset();
+        closeModal('modal-add-atm');
+        renderAll();
+        showToast(`ATM ${id} registered.`);
+      });
+
+      document.getElementById('form-add-rcm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const client = document.getElementById('new-rcm-client').value.trim();
+        const sector = document.getElementById('new-rcm-sector').value;
+        const settlementMode = document.getElementById('new-rcm-mode').value;
+        const amount = Math.max(1000, parseInt(document.getElementById('new-rcm-amount').value, 10) || 0);
+        const id = 'RCM-' + (8800 + state.rcm.length + 1);
+
+        state.rcm.unshift({ id, client, sector, amount, settlementMode, status: 'Scheduled', time: getNowTime() });
+        addAudit('RCM', `Scheduled retail pickup ${id} for ${client} (${formatINR(amount)}, ${settlementMode}).`);
+        e.target.reset();
+        closeModal('modal-add-rcm');
+        renderAll();
+        showToast(`Pickup ${id} scheduled.`);
+      });
+
+      document.getElementById('form-add-cit').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const vanId = document.getElementById('new-cit-van').value.trim().toUpperCase();
+        const route = document.getElementById('new-cit-route').value.trim();
+        const custodians = document.getElementById('new-cit-crew').value.trim();
+        const totalStops = Math.max(1, parseInt(document.getElementById('new-cit-stops').value, 10) || 5);
+        const cashLoad = Math.max(100000, parseInt(document.getElementById('new-cit-load').value, 10) || 1000000);
+
+        state.cit.unshift({ vanId, route, custodians, cashLoad, stopsCompleted: 0, totalStops, status: 'En Route', hawkaiLock: 'Verified' });
+        addAudit('CIT', `Dispatched Armored Van ${vanId} on "${route}" with ${formatLakhs(cashLoad)}.`);
+        e.target.reset();
+        closeModal('modal-add-cit');
+        renderAll();
+        showToast(`Van ${vanId} dispatched.`);
+      });
+
+      // EOD Reconciliation
+      ['recon-500', 'recon-200', 'recon-100', 'recon-50'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateReconPreview);
+      });
+      document.getElementById('btn-sync-physical').addEventListener('click', syncPhysicalInputs);
+
+      document.getElementById('eod-recon-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const expected = getVaultTotal();
+        const physical = (Math.max(0, parseInt(document.getElementById('recon-500').value, 10) || 0) * 500)
+          + (Math.max(0, parseInt(document.getElementById('recon-200').value, 10) || 0) * 200)
+          + (Math.max(0, parseInt(document.getElementById('recon-100').value, 10) || 0) * 100)
+          + (Math.max(0, parseInt(document.getElementById('recon-50').value, 10) || 0) * 50);
+        const variance = physical - expected;
+        const statusText = variance === 0 ? 'BALANCED (₹0 variance)' : (variance > 0 ? `OVERAGE (+${formatINR(variance)})` : `SHORTAGE (-${formatINR(Math.abs(variance))})`);
+        addAudit('VAULT', `EOD Reconciliation submitted — Physical: ${formatINR(physical)} vs System: ${formatINR(expected)} | ${statusText}.`);
+        renderAll();
+        showToast(`EOD Reconciliation logged: ${statusText}`, variance === 0 ? 'success' : 'info');
+      });
+
+      // Exports
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        triggerDownload('cms-cashops-snapshot.json', JSON.stringify(state, null, 2), 'application/json');
+        showToast('Exported operations JSON snapshot.');
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const lines = ['ATM_ID,Bank,Location,Capacity_INR,Balance_INR,Status,HAWKAI'];
+        state.atms.forEach(a => {
+          const st = getAtmStatus(a).label;
+          lines.push(`"${a.id}","${a.bank}","${a.location}",${a.capacity},${a.balance},"${st}","${a.hawkaiStatus}"`);
+        });
+        triggerDownload('cms-atm-inventory.csv', lines.join('\n'), 'text/csv');
+        showToast('Exported ATM inventory CSV.');
+      });
+
+      // Init
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      syncPhysicalInputs();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
